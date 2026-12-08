@@ -22,9 +22,9 @@ post_install_actions:
     #ddev-description:Next steps
     echo ""
     echo "yevy-opencode installed. After 'ddev restart':"
-    echo "  ddev yevy-opencode                       open the TUI"
-    echo "  ddev yevy-opencode auth login            sign in to a provider"
-    echo "  ddev yevy-opencode plugin add <package>  add a plugin"
+    echo "  ddev opencode                       open the TUI"
+    echo "  ddev opencode auth login            sign in to a provider"
+    echo "  ddev opencode plugin add <package>  add a plugin"
 
 removal_actions:
   - |

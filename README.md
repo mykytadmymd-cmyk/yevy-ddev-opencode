@@ -10,12 +10,11 @@ your machine that you own and can edit — see [Adding plugins](#adding-plugins)
 ## Install
 
 ```bash
-ddev add-on get <this-add-on>     # or: ddev add-on get ./path/to/yevy-ddev-opencode
+ddev add-on get ddev add-on get https://github.com/mykytadmymd-cmyk/yevy-ddev-opencode/archive/refs/heads/main.tar.gz
 ddev restart
 ```
 
-This add-on replaces the older `trebormc/ddev-opencode` under the same name. If that
-one is installed, remove it first so its files and services go away:
+This add-on replaces `trebormc/ddev-opencode` under the same name. If that one is installed, remove it first so its files and services go away:
 
 ```bash
 ddev add-on remove ddev-opencode
