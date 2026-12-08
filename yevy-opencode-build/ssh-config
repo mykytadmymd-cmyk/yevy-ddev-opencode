@@ -1,0 +1,22 @@
+#ddev-generated
+# SSH client configuration for reaching the web container.
+#
+# The entrypoint renders this into ~/.ssh/config and fills in the web
+# container's username, which differs per machine because DDEV maps the host
+# user into its containers.
+
+Host web
+    HostName web
+    User __WEB_USER__
+    IdentityFile ~/.ssh/ddev_agent_key
+    IdentitiesOnly yes
+    # The web container is recreated with a new host key on every restart and
+    # is only reachable on the project's private Docker network.
+    StrictHostKeyChecking no
+    UserKnownHostsFile /dev/null
+    # Without this, every command output starts with a "Permanently added"
+    # warning that the agent has to read.
+    LogLevel ERROR
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+    RequestTTY no

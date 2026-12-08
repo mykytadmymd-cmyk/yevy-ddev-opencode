@@ -1,0 +1,32 @@
+name: yevy-opencode
+
+ddev_version_constraint: '>= v1.24.10'
+
+pre_install_actions:
+  - |
+    #ddev-description:Preparing ~/.ddev/yevy-opencode
+    # Everything the container persists lives here, shared by every DDEV
+    # project on this machine. Docker creates a missing bind source or mount
+    # point as root, which the container user cannot write, so create them now.
+    YEVY_DIR="${HOME}/.ddev/yevy-opencode"
+    mkdir -p "$YEVY_DIR/config" "$YEVY_DIR/data/shell" "$YEVY_DIR/data/tool-output" "$YEVY_DIR/cache"
+    echo "OpenCode state directory: $YEVY_DIR"
+
+project_files:
+  - docker-compose.yevy-opencode.yaml
+  - yevy-opencode-build
+  - commands/host/yevy-opencode
+
+post_install_actions:
+  - |
+    #ddev-description:Next steps
+    echo ""
+    echo "yevy-opencode installed. After 'ddev restart':"
+    echo "  ddev yevy-opencode                       open the TUI"
+    echo "  ddev yevy-opencode auth login            sign in to a provider"
+    echo "  ddev yevy-opencode plugin add <package>  add a plugin"
+
+removal_actions:
+  - |
+    #ddev-description:Removing yevy-opencode
+    echo "yevy-opencode removed. Your config, sessions and plugins stay in ${HOME}/.ddev/yevy-opencode."

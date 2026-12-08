@@ -1,0 +1,76 @@
+#ddev-generated
+# OpenCode 2 container for DDEV (yevy-opencode add-on).
+#
+# The container keeps nothing: config, sessions and plugins live on the host
+# in ~/.ddev/yevy-opencode. To use another directory, set YEVY_OPENCODE_DIR to
+# an absolute path in .ddev/.env.yevy-opencode.
+
+services:
+  yevy-opencode:
+    container_name: ddev-${DDEV_SITENAME}-yevy-opencode
+    hostname: yevy-opencode
+    build:
+      context: yevy-opencode-build
+      args:
+        USER_UID: ${DDEV_UID:-1000}
+        USER_GID: ${DDEV_GID:-1000}
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    restart: "no"
+    user: "${DDEV_UID:-1000}:${DDEV_GID:-1000}"
+    working_dir: /var/www/html
+
+    # The command is `sleep infinity`, which never reaps the processes an
+    # agent leaves behind; an init process does.
+    init: true
+    # The agent runs as an unprivileged user and stays one.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    depends_on:
+      web:
+        condition: service_started
+
+    volumes:
+      # The project. Nothing else from your machine is visible in here.
+      - ../:/var/www/html
+      # OpenCode config: opencode.json, plugins, skills, AGENTS.md. Read-write,
+      # so `opencode plugin add` and skill installers persist on the host.
+      - ${YEVY_OPENCODE_DIR:-${HOME}/.ddev/yevy-opencode}/config:/home/opencode/.config/opencode
+      # Sessions and credentials (SQLite). Shared across projects, so a
+      # provider login is done once.
+      - ${YEVY_OPENCODE_DIR:-${HOME}/.ddev/yevy-opencode}/data:/home/opencode/.local/share/opencode
+      # Plugin packages downloaded by OpenCode.
+      - ${YEVY_OPENCODE_DIR:-${HOME}/.ddev/yevy-opencode}/cache:/home/opencode/.cache/opencode
+
+    tmpfs:
+      # Tool output too long for the conversation is saved here and read back
+      # by the agent. Kept inside this container, so one project's command
+      # output is never readable from another project's session.
+      - /home/opencode/.local/share/opencode/shell:mode=1777,size=512m
+      - /home/opencode/.local/share/opencode/tool-output:mode=1777,size=512m
+
+    environment:
+      - HOME=/home/opencode
+      - DDEV_SITENAME
+      - DDEV_PRIMARY_URL
+      - DDEV_DOCROOT
+      - IS_DDEV_PROJECT=true
+      - YEVY_OPENCODE_AUTO_UPDATE=${YEVY_OPENCODE_AUTO_UPDATE:-true}
+
+    stdin_open: true
+    tty: true
+
+    networks:
+      - default
+      - ddev_default
+
+    command: ["sleep", "infinity"]
+
+networks:
+  ddev_default:
+    name: ddev_default
+    external: true

@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+#ddev-generated
+## Description: OpenCode in the yevy-opencode container (TUI, shell, or any OpenCode subcommand)
+## Usage: yevy-opencode [tui|shell|bash|<subcommand> [args...]]
+## Example: "ddev yevy-opencode" for the TUI, "ddev yevy-opencode shell" for bash, "ddev yevy-opencode plugin add <pkg>" to add a plugin
+## ExecRaw: true
+
+CONTAINER="ddev-${DDEV_SITENAME}-yevy-opencode"
+
+if [ "$(docker inspect -f '{{.State.Running}}' "$CONTAINER" 2>/dev/null)" != "true" ]; then
+    echo "The yevy-opencode container is not running. Start the project first: ddev start" >&2
+    exit 1
+fi
+
+# Allocate a TTY only when attached to one, so the command also works in
+# scripts and pipes.
+if [ -t 0 ] && [ -t 1 ]; then
+    EXEC_FLAGS=(-it)
+else
+    EXEC_FLAGS=(-i)
+fi
+
+case "$1" in
+    ""|"tui")
+        # --standalone: a private server for this TUI. The shared background
+        # service would be one server for every project sharing the config.
+        docker exec "${EXEC_FLAGS[@]}" -u opencode "$CONTAINER" opencode --standalone
+        ;;
+    "shell"|"bash")
+        shift
+        docker exec "${EXEC_FLAGS[@]}" -u opencode "$CONTAINER" bash "$@"
+        ;;
+    *)
+        # Everything else is an OpenCode subcommand: plugin, auth, models,
+        # session, serve, debug... and plain options such as --continue.
+        docker exec "${EXEC_FLAGS[@]}" -u opencode "$CONTAINER" opencode "$@"
+        ;;
+esac

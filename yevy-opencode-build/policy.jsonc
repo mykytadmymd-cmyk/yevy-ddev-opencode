@@ -1,0 +1,158 @@
+// #ddev-generated
+// Machine-wide OpenCode rules for the yevy-opencode container.
+//
+// The image installs this file as /etc/opencode/opencode.jsonc, owned by root.
+// OpenCode ranks that location above the user's and the project's config, and
+// the agent, running as an unprivileged user, cannot rewrite it.
+//
+//   policies     Hard denies. They never prompt, and "Allow always", --auto,
+//                the user's config and a project's opencode.json cannot lift
+//                them. A later "allow" only lifts an earlier broader deny.
+//   permissions  Defaults. Rules in ~/.config/opencode/opencode.json come
+//                later and win, so that is where to relax or tighten them.
+//
+// An "ask" is a question for a person: --auto answers every one with yes, and
+// a project's opencode.json can turn it into an allow. Only the hard denies
+// hold then, and they match command text literally, so they do not see
+// through `eval`, an interpreter or encoded input. They stop mistakes and
+// plain injection; the container is what limits a determined attacker.
+//
+// Patterns match the whole value: * is any run of characters, ? is one.
+// The last matching statement wins. To change a hard deny, edit this file and
+// run `ddev restart`.
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // The entrypoint is the only updater; OpenCode must not replace its own
+  // binary under a running session.
+  "update": "disable",
+
+  "policies": [
+    // 1. Nothing outside the project, except the places OpenCode itself needs.
+    { "action": "tool.use", "resource": "external_directory:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "external_directory:/tmp/opencode/*", "effect": "allow" },
+    // The plan agent keeps its plan files in ~/.opencode/plan.
+    { "action": "tool.use", "resource": "external_directory:/home/opencode/.opencode/*", "effect": "allow" },
+    { "action": "tool.use", "resource": "external_directory:/home/opencode/.config/opencode/skills/*", "effect": "allow" },
+    // Output too long for the conversation is saved here for the agent to read
+    // back. Both are per-container tmpfs mounts, not the shared data directory.
+    { "action": "tool.use", "resource": "external_directory:/home/opencode/.local/share/opencode/shell/*", "effect": "allow" },
+    { "action": "tool.use", "resource": "external_directory:/home/opencode/.local/share/opencode/tool-output/*", "effect": "allow" },
+    // Checkouts of the repositories named under "references" in your config.
+    { "action": "tool.use", "resource": "external_directory:/home/opencode/.local/share/opencode/repos/*", "effect": "allow" },
+    // All of the above are for reading only.
+    { "action": "tool.use", "resource": "edit:/home/opencode/.config/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:/home/opencode/.local/*", "effect": "deny" },
+
+    // 2. Credentials, other projects' sessions and SSH keys, by shell.
+    //    Shell commands are not confined to the project, so name the paths.
+    { "action": "tool.use", "resource": "shell:*.local/share/opencode*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*.config/opencode*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*.agent-ssh-keys*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.ddev/.agent-ssh-keys/*", "effect": "deny" },
+
+    // 3. The agent does not reconfigure its own sandbox or its own rules.
+    //    .ddev/ holds host commands and hooks, which run on your machine;
+    //    opencode.json and .opencode/ can grant an agent new permissions or
+    //    load plugin code.
+    { "action": "tool.use", "resource": "edit:*.ddev/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*.ddev/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.git/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*opencode.json", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*opencode.jsonc", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.opencode/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:/home/opencode/.opencode/plan/*", "effect": "allow" },
+
+    // 4. No privilege escalation, here or in the web container.
+    { "action": "tool.use", "resource": "shell:*sudo *", "effect": "deny" },
+
+    // 5. No new software as a workaround. Restoring what the lockfile already
+    //    names (composer install, npm ci, bare npm install) is not covered.
+    { "action": "tool.use", "resource": "shell:*composer require *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*composer global *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*npm install ?*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*npm i ?*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*npm add *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*yarn add *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*yarn global *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*pnpm add *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*pip install *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*pip3 install *", "effect": "deny" },
+    // A download piped into a shell: `curl ... | sh` reaches the scanner as a
+    // bare `sh`; over SSH the pipe stays inside the quoted command.
+    { "action": "tool.use", "resource": "shell:sh", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:bash", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*| sh*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*| bash*", "effect": "deny" },
+
+    // 6. Nothing that destroys work in bulk.
+    { "action": "tool.use", "resource": "shell:*rm -r*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*rm -R*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*rm -fr*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*rm -fR*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git push*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git reset --hard*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*git clean *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*drush sql:drop*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*drush sql-drop*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*drush site:install*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*drush site-install*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*drush si *", "effect": "deny" }
+  ],
+
+  "permissions": [
+    // Shell: ask first, unless the command is on this list. "Allow always"
+    // saves a whole command family (approving `ssh web drush cr` saves
+    // `ssh *`), so prefer "Allow once" or add a narrow rule to your config.
+    { "action": "shell", "resource": "*", "effect": "ask" },
+
+    { "action": "shell", "resource": "pwd", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git blame *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch --show-current", "effect": "allow" },
+
+    // The web container over SSH: read-only checks, test and lint runners.
+    { "action": "shell", "resource": "ssh web drush status *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web drush cr", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web drush cache:rebuild", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web drush config:status *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web drush config:get *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web drush pm:list *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web drush watchdog:show *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web composer validate *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web composer show *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web composer outdated *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web ./vendor/bin/phpunit *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web ./vendor/bin/phpcs *", "effect": "allow" },
+    { "action": "shell", "resource": "ssh web ./vendor/bin/phpstan *", "effect": "allow" },
+
+    // A listed command that carries shell syntax is no longer the command it
+    // looks like: `ls > file` writes, and SSH evaluates `drush status ; ...`
+    // on the other side. These go back to asking.
+    { "action": "shell", "resource": "*;*", "effect": "ask" },
+    { "action": "shell", "resource": "*|*", "effect": "ask" },
+    { "action": "shell", "resource": "*&*", "effect": "ask" },
+    { "action": "shell", "resource": "*$*", "effect": "ask" },
+    { "action": "shell", "resource": "*`*", "effect": "ask" },
+    { "action": "shell", "resource": "*>*", "effect": "ask" },
+    { "action": "shell", "resource": "*<*", "effect": "ask" },
+    { "action": "shell", "resource": "*(*", "effect": "ask" },
+    { "action": "shell", "resource": "*\n*", "effect": "ask" },
+    // git options that write a file or read outside the repository.
+    { "action": "shell", "resource": "git *--output*", "effect": "ask" },
+    { "action": "shell", "resource": "git *--no-index*", "effect": "ask" },
+
+    // Network: a fetched URL can carry data out. "Allow always" saves the site.
+    { "action": "webfetch", "resource": "*", "effect": "ask" },
+    // Code Mode runs scripts with their own unrestricted fetch(). Denying it
+    // lists its tools directly instead, each under the rules above.
+    { "action": "execute", "resource": "*", "effect": "deny" }
+  ]
+}
