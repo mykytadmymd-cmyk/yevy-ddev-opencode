@@ -10,7 +10,7 @@ your machine that you own and can edit — see [Adding plugins](#adding-plugins)
 ## Install
 
 ```bash
-ddev add-on get ddev add-on get https://github.com/mykytadmymd-cmyk/yevy-ddev-opencode/archive/refs/heads/main.tar.gz
+ddev add-on get https://github.com/mykytadmymd-cmyk/yevy-ddev-opencode/archive/refs/heads/main.tar.gz
 ddev restart
 ```
 
