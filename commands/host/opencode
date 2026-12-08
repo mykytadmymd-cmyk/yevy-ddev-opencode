@@ -2,7 +2,7 @@
 
 #ddev-generated
 ## Description: OpenCode in the yevy-opencode container (TUI, shell, or any OpenCode subcommand)
-## Usage: yevy-opencode [tui|shell|bash|<subcommand> [args...]]
+## Usage: opencode [tui|shell|bash|<subcommand> [args...]]
 ## Example: "ddev opencode" for the TUI, "ddev opencode shell" for bash, "ddev opencode plugin add <pkg>" to add a plugin
 ## ExecRaw: true
 
